@@ -2,6 +2,9 @@
 #https://www.geeksforgeeks.org/machine-learning/implementing-apriori-algorithm-in-python/?hl=en-GB
 #https://www.datacamp.com/tutorial/apriori-algorithm?hl=en-GB
 #https://medium.com/@ruthik654/apriori-algorithm-a-complete-guide-for-beginners-and-data-enthusiasts-0c57b9a45dc5
+#https://www.docs.isalos.novamechanics.com/association-rules-mining.html
+#https://athena.ecs.csus.edu/~mei/associationcw/RuleGeneration.html
+#
 
 import pandas as pd #like in lab codes
 import numpy as np #like in lab codes
@@ -171,3 +174,62 @@ while len(candidate) > 0:
         print(f"\nrejected by apriori algorithm {apr_reject}")
         print(f"\n and the total of candidate itemsets are 0")
 
+#κανόνες συσχέτισης και θα εμφανίζει τους ισχυρότερους κανόνες ταξινομημένους κατά confidence
+strongest_apr_rules = [] #empty list just to store rules and the other values 
+for itemset, itemset_support in all_frequent.items():
+
+    if len(itemset) >=  2:# it should be >=2 any other number i cant be canlculated as a rule 
+        subsets = [frozenset()] #to avoid dublicated sets 
+        for item in itemset:
+            n_subsets = []
+            for i in subsets:
+                n_subsets.append(i.union([item])) #union to add the item to the existing subsets 
+            
+            for ij in n_subsets:
+                subsets.append(ij)
+
+        for L_side in subsets:# L_side as a left side and R_side as a right side 
+            if len(L_side) > 0 and len(L_side) < len(itemset):
+                R_side = itemset - L_side #removing the left sided items from the itemset to get the right side ready
+                confidence = itemset_support/all_frequent[L_side] #its to calculate the confidence of the rule L_side -> R_side
+                if confidence >= min_confidence:
+                    strongest_apr_rules.append((R_side, L_side, confidence,itemset_support )) #
+
+
+def get_confidence(rule): #def get just to be able to sort them by rules
+    return rule[2] #return rule[2] cuz the confidence is in the 3rd position of the tuple (L_side, R_side,itemset_support, confidence)
+
+strongest_apr_rules.sort(key=get_confidence, reverse=True)
+print(f"\n the strongest rules are (total{len(strongest_apr_rules)}, an just sorted by confidence):")
+for i in range(len(strongest_apr_rules)):
+    R_side, L_side, confidence, support = strongest_apr_rules[i]
+    print(f"\n rule {i+1}: {set(L_side)} -> {set(R_side)} with support {support:.4f} and confidence {confidence:.4f}")   
+
+#now its time to start doing user input like he/she got supermarket basket and i need to suggest items based to other 14k baskets 
+user_input = input("\n please type your supermarket basket itemsand separate them with comma (,): ")
+basket_list = user_input.split(",") #just to split the items by comma and store them in a list 
+user_basket = set() #a seperated set to store the cleaed items
+for item in basket_list:
+    clean_item = item.strip().lower() #just to remove any \n \f and make them small letters
+    if clean_item != "":
+        user_basket.add(clean_item)
+
+recommended_items = {} # empty dictionary to store the recommended items and confidence
+for rule in strongest_apr_rules:
+    R_side, L_side, confidence, support = rule
+
+    L_side_lower = set()
+    for item in L_side:
+        L_side_lower.add(item.lower())
+
+    if L_side_lower.issubset(user_basket):
+        for item in R_side:
+            if item.lower() not in user_basket and item not in recommended_items:
+                recommended_items[item] = confidence
+
+
+if len(recommended_items) == 0:
+    print(f"\n there are no recommended products for your supermarket basket")
+else:
+    for product in recommended_items:
+        print(f"\n {product} with confidence {recommended_items[product]:.4f}")
