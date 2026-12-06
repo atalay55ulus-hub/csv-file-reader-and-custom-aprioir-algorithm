@@ -4,10 +4,11 @@
 #https://medium.com/@ruthik654/apriori-algorithm-a-complete-guide-for-beginners-and-data-enthusiasts-0c57b9a45dc5
 #https://www.docs.isalos.novamechanics.com/association-rules-mining.html
 #https://athena.ecs.csus.edu/~mei/associationcw/RuleGeneration.html
-#
+
+#csv file download 
+#https://www.kaggle.com/datasets/heeraldedhia/groceries-dataset?resource=download 
 
 import pandas as pd #like in lab codes
-import numpy as np #like in lab codes
 df = pd.read_csv('Groceries_dataset.csv') #to read the csv file and df for dataframe to be able to work with it
 # create something like a dictionary to be able to store basket items for each costumer without beraking th program
 baskets_dict = {} #empty dictionary
@@ -104,7 +105,7 @@ while len(candidate) > 0:
 
     for basket in transactions:
         for cand in candidate:
-            if cand.issubset(basket):
+            if cand.issubset(basket): #issubset to check if the candidate is a subset of the basket, if it is then add 1 to the count of that candidate
                 candidate_count[cand] = candidate_count[cand] + 1
 
     #min support like at k=1
@@ -199,14 +200,15 @@ for itemset, itemset_support in all_frequent.items():
 def get_confidence(rule): #def get just to be able to sort them by rules
     return rule[2] #return rule[2] cuz the confidence is in the 3rd position of the tuple (L_side, R_side,itemset_support, confidence)
 
-strongest_apr_rules.sort(key=get_confidence, reverse=True)
+strongest_apr_rules.sort(key=get_confidence, reverse=True) #did it with reverse just to be able to sort them from the highest confidence to the lowest one
+#key = get_confidence to be able to sort them by confidence and not by the first element of the tuple which is the R_side
 print(f"\n the strongest rules are (total{len(strongest_apr_rules)}, an just sorted by confidence):")
 for i in range(len(strongest_apr_rules)):
     R_side, L_side, confidence, support = strongest_apr_rules[i]
-    print(f"\n rule {i+1}: {set(L_side)} -> {set(R_side)} with support {support:.4f} and confidence {confidence:.4f}")   
+    print(f"\n rule {i+1}: {set(L_side)} -> {set(R_side)} with support {support:.4f} and confidence {confidence:.4f}")  #4f just to print 4 decimals and the i+1 just to start from 1 and not from 0
 
 #now its time to start doing user input like he/she got supermarket basket and i need to suggest items based to other 14k baskets 
-user_input = input("\n please type your supermarket basket itemsand separate them with comma (,): ")
+user_input = input("\n please type your supermarket basket itemsand separate them with comma (,):  ")
 basket_list = user_input.split(",") #just to split the items by comma and store them in a list 
 user_basket = set() #a seperated set to store the cleaed items
 for item in basket_list:
@@ -216,20 +218,20 @@ for item in basket_list:
 
 recommended_items = {} # empty dictionary to store the recommended items and confidence
 for rule in strongest_apr_rules:
-    R_side, L_side, confidence, support = rule
+    R_side, L_side, confidence, support = rule # = rule to unpack the tuple and get the values of R_side, L_side, confidence and support
 
-    L_side_lower = set()
+    L_side_lower = set() #L_side_lower to store the lower case items of L_side to be able to compare them with the user_basket
     for item in L_side:
-        L_side_lower.add(item.lower())
-
-    if L_side_lower.issubset(user_basket):
+        L_side_lower.add(item.lower()) #L_side_lower.add(item.lower()) to add the lower case items of L_side to the L_side_lower set
+        # and lower() means to make the items lower case to be able to compare them with the user_basket which is also lower case 
+    if L_side_lower.issubset(user_basket):#issubset to check if the L_side_lower is a subset of the user_basket
         for item in R_side:
             if item.lower() not in user_basket and item not in recommended_items:
-                recommended_items[item] = confidence
+                recommended_items[item] = confidence #if the item is not in the user_basket and not in the recommended_items then add it to the recommended_items with its confidence
 
 
 if len(recommended_items) == 0:
-    print(f"\n there are no recommended products for your supermarket basket")
+    print(f"\n there are no recommended products for your supermarket basket") #if there are no recommended items then print this message
 else:
     for product in recommended_items:
-        print(f"\n {product} with confidence {recommended_items[product]:.4f}")
+        print(f"\n {product} with confidence {recommended_items[product]:.4f}") #print the recommended items with their confidence
